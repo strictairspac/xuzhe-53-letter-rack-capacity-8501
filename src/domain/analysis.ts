@@ -1,4 +1,4 @@
-import type { Item, Parameters, Result } from '../core/types'
+import type { Item, Parameters, Result } from '../core/types.ts'
 
 type Slot = { item: Item; left: number; capacity: number; blocked: number }
 
@@ -25,6 +25,7 @@ export function evaluate(items: Item[], parameters: Parameters): Result {
   let held = 0
   let delivered = 0
   let borrowed = 0
+  const zoneTally: Record<string, number> = {}
   for (const item of batches) {
     const quantity = Math.floor(positive(item.values.quantity))
     const each = positive(item.values.thickness)
@@ -52,6 +53,9 @@ export function evaluate(items: Item[], parameters: Parameters): Result {
     }
     held += remaining
     delivered += quantity - remaining
+    // 借位归原目的区：无论信件实际落入哪个袋，实投封数都记在批次的原目的区名下；留桌（remaining）另算，不计实投。
+    const homeZone = String(item.values.zone)
+    zoneTally[homeZone] = (zoneTally[homeZone] ?? 0) + (quantity - remaining)
     findings.push({
       id: item.id, title: item.name,
       detail: `${trace.join('、') || '未能分配格口'}${remaining ? ` · ${remaining} 封回台复点` : ''}`,
@@ -70,6 +74,7 @@ export function evaluate(items: Item[], parameters: Parameters): Result {
       { label: '全柜可见余厚', value: `${fraction(slots.reduce((sum, slot) => sum + slot.left, 0))} mm`, detail: '已经扣除空间预留' },
     ],
     findings,
+    zoneDelivery: { zones: zoneTally, total: delivered, held },
     plot: { title: '插袋余厚与容积上限', unit: 'mm', variant: 'bars', marks: slots.map(slot => ({ label: slot.item.name, value: fraction(slot.left), limit: slot.capacity, group: String(slot.item.values.zone) })) },
   }
 }

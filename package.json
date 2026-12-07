@@ -22,7 +22,9 @@
     "dev": "vite",
     "check": "vue-tsc --noEmit",
     "build": "npm run check && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "bulletin:verify": "node scripts/verify-bulletin.mjs",
+    "bulletin:issue": "node scripts/issue-bulletin.mjs"
   },
   "engines": {
     "node": "22.23.4"
